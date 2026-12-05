@@ -99,11 +99,25 @@ impl PinGuard {
 
     /// Judge one attempt. `next_pin` supplies the replacement PIN when this attempt
     /// uses up the budget of the current one.
+    /// Constant-time PIN comparison, so how long a wrong attempt takes does not reveal how
+    /// many leading characters were right. The length is not secret: every PIN is the same.
+    fn pins_match(attempt: &str, pin: &str) -> bool {
+        let (a, b) = (attempt.as_bytes(), pin.as_bytes());
+        if a.len() != b.len() {
+            return false;
+        }
+        let mut diff = 0u8;
+        for i in 0..a.len() {
+            diff |= a[i] ^ b[i];
+        }
+        diff == 0
+    }
+
     fn check(&mut self, attempt: &str, next_pin: impl FnOnce(&str) -> String) -> PinOutcome {
         if self.stopped {
             return PinOutcome::Stopped;
         }
-        if attempt == self.pin {
+        if Self::pins_match(attempt, &self.pin) {
             // `fails` is kept: the PIN is unchanged, so a pairing must not hand out a
             // fresh budget against it. Only the replacement count is cleared.
             self.rotations = 0;
