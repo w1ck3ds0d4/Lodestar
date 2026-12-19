@@ -106,6 +106,10 @@ pnpm tauri dev
 
 # 3. Build an installer (output under src-tauri/target/release/bundle/)
 pnpm tauri build
+
+# Checks before a pull request
+pnpm test            # vitest run
+pnpm format:check    # prettier, or pnpm format to rewrite
 ```
 
 The database is created in the app-data folder on first launch (see [Privacy and data](#privacy-and-data)). See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before a pull request.
