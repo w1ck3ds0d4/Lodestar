@@ -11,9 +11,9 @@ The aim is a stable app that is dependency-clean and gets better at what it alre
 
 ## Now
 
-- [ ] **Clear the failing Dependabot alerts**: 22 open alerts, including a currently-failing
+- [x] **Clear the failing Dependabot alerts**: 22 open alerts, including a currently-failing
       `glib` bump that blocks CI on its own PR. Done when: the `glib` bump PR is green and the
-      open alert count is meaningfully down.
+      open alert count is meaningfully down. (#15, #23)
 - [x] **Add ARCHITECTURE.md and HOW_IT_WORKS.md**: a plain-words account of the Rust core
       (capture, transcription, model calls, storage) and the main call-to-answer path, so a
       the roadmap has the same grounding CRADesk gets. Done when: both files exist and describe
