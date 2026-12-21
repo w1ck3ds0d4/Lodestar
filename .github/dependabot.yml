@@ -27,6 +27,10 @@ updates:
         update-types: ["patch"]
       cargo-updates:
         update-types: ["minor", "major"]
+    ignore:
+      # tokenizers 1.0 is an API rewrite: port it with a real-model check
+      - dependency-name: "tokenizers"
+        versions: [">=1.0.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
