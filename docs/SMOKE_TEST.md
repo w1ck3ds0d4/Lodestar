@@ -19,6 +19,12 @@ this on the real app.
 - [ ] The top bar shows the **Assistant** and **Settings** tabs; switching between
       them does not drop a live session.
 
+## Profile
+
+- [ ] In a profile, **Import file** puts the text of a PDF into the resume field, and then the text of
+      a Word file (.docx). A library can work in the unit tests and still fail here, because the
+      packaged app freezes `Object.prototype`.
+
 ## Answering
 
 - [ ] Type a question into **Ask** and send it -> a streamed answer renders as

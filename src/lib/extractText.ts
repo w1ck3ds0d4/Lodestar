@@ -1,5 +1,7 @@
 // Extract plain text from a resume file (PDF / DOCX / TXT / MD), in the webview.
-// The heavy parsers are dynamically imported so they only load when a file is picked.
+// The heavy parsers only load when a file is picked: pdf.js on demand, the Word reader in its own worker.
+
+import type { DocxReply } from "./docx.worker";
 
 /**
  * Extract plain text from a resume file in the webview. Supports .txt, .md, .docx and .pdf;
@@ -13,10 +15,7 @@ export async function extractResumeText(file: File): Promise<string> {
   }
 
   if (name.endsWith(".docx")) {
-    const mammoth = await import("mammoth");
-    const arrayBuffer = await file.arrayBuffer();
-    const { value } = await mammoth.extractRawText({ arrayBuffer });
-    return cleanImportedText(value);
+    return cleanImportedText(await readDocx(await file.arrayBuffer()));
   }
 
   if (name.endsWith(".pdf")) {
@@ -43,6 +42,22 @@ export async function extractResumeText(file: File): Promise<string> {
   }
 
   throw new Error("Unsupported file - use PDF, DOCX, TXT, or MD.");
+}
+
+/** The text of a Word file. It is read in a worker, which ends right after; docx.worker.ts says why. */
+async function readDocx(data: ArrayBuffer): Promise<string> {
+  const worker = new Worker(new URL("./docx.worker.ts", import.meta.url), { type: "module" });
+  try {
+    const reply = await new Promise<DocxReply>((resolve, reject) => {
+      worker.onmessage = (e: MessageEvent<DocxReply>) => resolve(e.data);
+      worker.onerror = (e) => reject(new Error(e.message || "The Word reader did not start."));
+      worker.postMessage(data, [data]);
+    });
+    if ("error" in reply) throw new Error(reply.error);
+    return reply.text;
+  } finally {
+    worker.terminate();
+  }
 }
 
 // Strip icon-font junk that PDF/DOCX text extraction leaves behind. PDFs that render contact

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - On-device transcription writes what is said. In every release so far it wrote nonsense such as
   "(humming)" for clear speech. Auto-answer still needs Deepgram: it does not react to on-device
   lines yet.
+- Importing a Word file as a resume works. In every release so far it failed with an error, and only
+  PDF and text files worked.
 - Security: the app no longer trusts certificates from the emSign intermediates whose private keys
   are public. Someone on the network path could have used one to pose as Anthropic or Deepgram and
   read what the app sends, API keys included (RUSTSEC-2026-0381, RUSTSEC-2026-0382).
@@ -22,7 +24,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - A double click on the bar of a capture panel no longer makes it vanish or fill the screen.
 - Tauri 2.13, and newer versions of the libraries that capture the screen, read pages and open PDF
   files.
-- Not fixed yet: importing a Word file as a resume fails. A PDF or a text file works.
 
 ## [0.4.0] - 2026-11-25
 
