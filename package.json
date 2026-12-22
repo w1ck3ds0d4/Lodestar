@@ -18,7 +18,7 @@
     "type": "git",
     "url": "https://github.com/w1ck3ds0d4/Lodestar"
   },
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
