@@ -38,13 +38,18 @@ class InlineWorker {
   }
 
   async postMessage(data: ArrayBuffer) {
-    const scope = {
-      onmessage: async (_: { data: ArrayBuffer }) => {},
+    // In a worker "self" is the global object: libraries inside mammoth look there for setImmediate.
+    const scope = Object.assign(Object.create(globalThis), {
       postMessage: (reply: unknown) => this.onmessage?.({ data: reply }),
-    };
+    });
     vi.stubGlobal("self", scope);
     vi.resetModules();
-    await import("./docx.worker");
+    try {
+      await import("./docx.worker");
+    } catch (err) {
+      this.onerror?.({ message: String(err) });
+      return;
+    }
     await scope.onmessage({ data });
   }
 
