@@ -303,6 +303,9 @@ fn run_deepgram(
     // rustls 0.23 needs a process-default crypto provider before the first wss://
     // handshake; reqwest installs its provider explicitly (not as the default), so we
     // set ring here. Idempotent: a second call just returns Err, which we ignore.
+    // rustls deprecates ring because it has no post-quantum key exchange. We keep it for
+    // now, so this connection and reqwest's use the same library.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let metas: Vec<SrcMeta> = sources
