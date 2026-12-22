@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [0.4.1] - 2026-12-24
+## [0.4.1] - 2026-12-22
 
 - On-device transcription writes what is said. In every release so far it wrote nonsense such as
   "(humming)" for clear speech. Auto-answer still needs Deepgram: it does not react to on-device
