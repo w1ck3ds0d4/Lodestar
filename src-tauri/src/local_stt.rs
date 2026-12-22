@@ -12,7 +12,7 @@ use anyhow::{anyhow, Result};
 use candle_core::{Device, IndexOp, Tensor};
 use candle_nn::VarBuilder;
 use candle_transformers::models::whisper::{self as whisper, model::Whisper, Config};
-use tokenizers::Tokenizer;
+use tokenizers::{DecodeOptions, Tokenizer};
 
 /// Multilingual base model: a reasonable accuracy/speed balance on CPU. Swap for
 /// "openai/whisper-tiny" for more speed and a smaller download, at some accuracy cost.
@@ -188,7 +188,6 @@ impl SpecialTokens {
         // lowercase code. Collected so the spoken language can be auto-detected.
         let languages = tokenizer
             .get_vocab(true)
-            .into_iter()
             .filter(|(t, _)| {
                 t.starts_with("<|") && t.ends_with("|>") && {
                     let inner = &t[2..t.len() - 2];
@@ -210,13 +209,13 @@ impl SpecialTokens {
 }
 
 fn load_tokenizer(path: &Path) -> Result<Tokenizer> {
-    Tokenizer::from_file(path).map_err(|e| anyhow!("Bad tokenizer: {e}"))
+    tokenizers::from_file(path).map_err(|e| anyhow!("Bad tokenizer: {e}"))
 }
 
 /// Text of `ids`, leaving out special tokens such as `<|endoftext|>`.
 fn decode_text(tokenizer: &Tokenizer, ids: &[u32]) -> Result<String> {
     tokenizer
-        .decode(ids, true)
+        .decode(ids, &DecodeOptions::default())
         .map_err(|e| anyhow!("decode error: {e}"))
 }
 
@@ -225,8 +224,9 @@ fn decode_text(tokenizer: &Tokenizer, ids: &[u32]) -> Result<String> {
 #[cfg(test)]
 fn encode_ids(tokenizer: &Tokenizer, text: &str) -> Result<Vec<u32>> {
     tokenizer
-        .encode(text, false)
-        .map(|encoding| encoding.get_ids().to_vec())
+        .encode(text, &tokenizers::EncodeOptions::no_specials())
+        .wait()
+        .map(|encodings| encodings[0].ids().to_vec())
         .map_err(|e| anyhow!("encode error: {e}"))
 }
 
