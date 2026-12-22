@@ -331,6 +331,69 @@ pub(crate) fn recall_overlay(window: &tauri::WebviewWindow) {
     }
 }
 
+/// Hide the overlay if it is on screen, otherwise bring it back: `Alt+Shift+H` and the double click on
+/// MB5. Windows calls a minimized window visible, but to the user it is gone, so that one comes back.
+pub(crate) fn toggle_overlay(window: &tauri::WebviewWindow) {
+    if window.is_visible().unwrap_or(true) && !window.is_minimized().unwrap_or(false) {
+        hide_overlay(window);
+    } else {
+        recall_overlay(window);
+    }
+}
+
+/// Show the overlay and give it the keyboard focus. For the tray, where the user asks for the window.
+pub(crate) fn reveal_overlay(window: &tauri::WebviewWindow) {
+    keeping_style(window, || {
+        let _ = window.show();
+        let _ = window.unminimize();
+    });
+    let _ = window.set_focus();
+}
+
+/// Hide `window`, however it was last shown.
+///
+/// tao acts on `hide()` only while its own record says the window is visible, and [`recall_overlay`]
+/// shows the window behind tao's back (tao's `show()` would steal focus). After a recall, `hide()`
+/// alone therefore does nothing and the overlay stays on screen. So hide the real window first, then
+/// call `hide()` to correct tao's record: `show()` ignores a window it believes is visible.
+pub(crate) fn hide_overlay(window: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    if let Ok(h) = window.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+        unsafe {
+            let _ = ShowWindow(HWND(h.0), SW_HIDE);
+        }
+    }
+    keeping_style(window, || {
+        let _ = window.hide();
+    });
+}
+
+/// Run `change`, a tao call that shows or hides `window`, and put back what it destroys. tao then
+/// rebuilds the ex-style from its own flags, which know neither the opacity nor the stealth style.
+fn keeping_style(window: &tauri::WebviewWindow, change: impl FnOnce()) {
+    #[cfg(windows)]
+    let alpha = current_alpha(window);
+    change();
+    #[cfg(windows)]
+    if let Some(alpha) = alpha {
+        let _ = set_opacity_impl(window, alpha);
+    }
+    reassert_stealth(window);
+}
+
+/// The alpha set by [`set_opacity_impl`], or `None` for an opaque window, which it leaves unlayered.
+#[cfg(windows)]
+fn current_alpha(window: &tauri::WebviewWindow) -> Option<u8> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::GetLayeredWindowAttributes;
+    let hwnd = HWND(window.hwnd().ok()?.0);
+    let mut alpha = 0u8;
+    unsafe { GetLayeredWindowAttributes(hwnd, None, Some(&mut alpha), None) }.ok()?;
+    Some(alpha)
+}
+
 /// Permanently exclude `window` from BOTH the taskbar and the Alt+Tab switcher by making it an
 /// OWNED top-level window with no `WS_EX_APPWINDOW`. The shell decides taskbar / Alt+Tab membership
 /// from ownership + `WS_EX_APPWINDOW`, not from `WS_EX_TOOLWINDOW`: an owned top-level window that
@@ -471,4 +534,66 @@ pub(crate) fn point_on_any_monitor(window: &tauri::WebviewWindow, x: f64, y: f64
             && y >= mp.y - 5.0
             && y <= mp.y + ms.height - 60.0
     })
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    /// Needs a real window: the bug sat between Windows and tao's own record of what is on screen.
+    #[test]
+    fn a_recalled_window_can_be_hidden_again() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, GWL_EXSTYLE, WS_EX_APPWINDOW,
+        };
+        // Its own identifier and data folder, so the installed app's data is never touched.
+        let mut context = tauri::generate_context!();
+        context.config_mut().identifier = "com.wickitlab.lodestar.test".into();
+        context.config_mut().app.windows.clear();
+        let app = tauri::Builder::default()
+            .any_thread()
+            .build(context)
+            .expect("app");
+        let blank = tauri::WebviewUrl::External("about:blank".parse().expect("url"));
+        let window = tauri::WebviewWindowBuilder::new(&app, "test", blank)
+            .data_directory(std::env::temp_dir().join("lodestar-window-test"))
+            .position(-9000.0, -9000.0)
+            .skip_taskbar(true)
+            .visible(false)
+            .build()
+            .expect("window");
+        let check = |step: &str, on_screen: bool| {
+            let minimized = window.is_minimized().expect("minimized");
+            let visible = window.is_visible().expect("visible") && !minimized;
+            assert_eq!(visible, on_screen, "{step}");
+            assert_eq!(current_alpha(&window), Some(179), "opacity after {step}");
+            let hwnd = HWND(window.hwnd().expect("hwnd").0);
+            let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
+            assert_eq!(
+                ex_style & WS_EX_APPWINDOW.0,
+                0,
+                "taskbar style after {step}"
+            );
+        };
+
+        // What the tray does, minus `set_focus`, which may press Alt to get to the foreground.
+        let show = || keeping_style(&window, || window.show().expect("show"));
+
+        set_opacity_impl(&window, 179).expect("opacity");
+        show();
+        check("the first show", true);
+        for _ in 0..2 {
+            toggle_overlay(&window);
+            check("hiding", false);
+            toggle_overlay(&window);
+            check("a recall", true);
+        }
+        toggle_overlay(&window);
+        show();
+        check("showing it again", true);
+        window.minimize().expect("minimize");
+        toggle_overlay(&window);
+        check("a recall from minimized", true);
+    }
 }

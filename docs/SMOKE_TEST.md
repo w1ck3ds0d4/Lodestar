@@ -62,7 +62,12 @@ this on the real app.
 - [ ] **Always on top** (Overlay): with it on, raise another always-on-top window
       (e.g. Task Manager); Lodestar returns to the front within ~1s and does not
       steal your keyboard focus.
-- [ ] `Alt+Shift+H` hides / shows the window; the tray icon brings it back.
+- [ ] `Alt+Shift+H` hides / shows the window every time, not only the first; so does a double
+      click on MB5. After each hide, a click on the tray icon brings it back.
+- [ ] Minimize the window: one press of `Alt+Shift+H` brings it back. A press of MB4 does not.
+- [ ] With the opacity turned down, it comes back from each of those just as see-through.
+- [ ] In capture mode, `Alt+Shift+C` hides / shows the panels every time. A double click on a
+      panel's bar changes nothing.
 - [ ] "Hide from screen capture" removes the window from a Zoom/Meet/Teams share.
 - [ ] The window stays out of the taskbar and Alt+Tab (a hidden owner keeps it
       under Task Manager's Background processes).
