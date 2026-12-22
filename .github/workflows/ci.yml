@@ -21,7 +21,8 @@ concurrency:
 # broke the Windows build on main (2026-12-20).
 jobs:
   changes:
-    # Feeds the Windows job below: on a pull request it says whether src-tauri/ or this file changed.
+    # Feeds the Windows job below: on a pull request it says whether src-tauri/, the npm packages or this
+    # file changed.
     runs-on: ubuntu-latest
     outputs:
       rust: ${{ steps.diff.outputs.rust }}
@@ -35,7 +36,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           # On a pull request HEAD is the merge commit, so HEAD^1..HEAD is exactly the PR's change.
-          if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(src-tauri/|\.github/workflows/ci\.yml$)'; then
+          if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(src-tauri/|package\.json$|pnpm-lock\.yaml$|\.github/workflows/ci\.yml$)'; then
             echo "rust=true" >> "$GITHUB_OUTPUT"
           else
             echo "rust=false" >> "$GITHUB_OUTPUT"
@@ -47,8 +48,6 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 9
 
       - uses: actions/setup-node@v7
         with:
@@ -70,15 +69,13 @@ jobs:
     needs: [changes]
     # Windows minutes count double on a private repo's free plan, so there it runs only on the Monday
     # schedule or by hand. On a public repo Actions minutes are free, and a pull request that changes
-    # src-tauri/ or this file runs it too.
+    # src-tauri/, the npm packages or this file runs it too.
     if: github.event_name != 'pull_request' || (!github.event.repository.private && needs.changes.outputs.rust == 'true')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
-        with:
-          version: 9
 
       - uses: actions/setup-node@v7
         with:
@@ -112,3 +109,8 @@ jobs:
       - name: Tests
         working-directory: src-tauri
         run: cargo test
+
+      # Only tauri build refuses Tauri npm packages and crates that are on different minor versions. With
+      # that build in the release workflow alone, nobody saw the 2.13 packages land on a 2.12 crate.
+      - name: Build the app
+        run: pnpm tauri build --debug --no-bundle
