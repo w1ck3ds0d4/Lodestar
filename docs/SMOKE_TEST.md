@@ -32,8 +32,8 @@ this on the real app.
 
 ## Live listen (if audio is set up)
 
-- [ ] A **Listen** session (Deepgram or local STT) transcribes; the dialog shows
-      You/Them attribution and per-line timestamps.
+- [ ] A **Listen** session writes down what is said, once with Deepgram and once on-device;
+      the dialog shows You/Them attribution and per-line timestamps.
 - [ ] The **delivery coach** in the dialog header shows talk time / pace / filler
       count while you speak, and clears when you stop.
 - [ ] When the other party asks something, an **auto-answer** streams in.
@@ -74,9 +74,8 @@ this on the real app.
 
 ## Custom title bar (borderless window)
 
-- [ ] Drag the window by the top bar; double-click the top bar maximizes/restores.
-- [ ] Minimize / maximize / close buttons work; the middle button shows a restore
-      icon while maximized. Resize from each edge and corner.
+- [ ] Drag the window by the top bar. A double click on it changes nothing.
+- [ ] The minimize and close buttons work. Resize from each edge and corner.
 
 ## Secrets at rest (DPAPI encryption)
 

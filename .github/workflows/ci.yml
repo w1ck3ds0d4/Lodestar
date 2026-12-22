@@ -90,6 +90,10 @@ jobs:
       - name: Build frontend
         run: pnpm build
 
+      # The release workflow runs these on Windows, so a tag must not be the first time they run there.
+      - name: Frontend unit tests
+        run: pnpm test
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
