@@ -4,10 +4,6 @@
 //! the CPU. Weights are downloaded once (via the shared reqwest client) into the
 //! app-data dir and cached. This is the local alternative to the Deepgram cloud
 //! engine - audio never leaves the machine.
-//!
-//! NOTE: this was written without the ability to run Whisper inference in the
-//! build environment, so the mel-filter computation and the decode loop in
-//! particular need a real smoke test (and may need tuning).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -112,13 +108,7 @@ impl LocalStt {
         padded.truncate(window);
         padded.resize(window, 0.0);
 
-        let n_mels = self.model.config.num_mel_bins;
-        let mut mel = whisper::audio::pcm_to_mel(&self.model.config, &padded, &self.mel_filters);
-        // Guard against any off-by-one from the mel computation: the encoder's
-        // positional embedding only spans whisper::N_FRAMES mel frames.
-        mel.truncate(n_mels * whisper::N_FRAMES);
-        let frames = mel.len() / n_mels;
-        let mel = Tensor::from_vec(mel, (1, n_mels, frames), &self.device)?;
+        let mel = window_mel(&self.model.config, &padded, &self.mel_filters, &self.device)?;
 
         self.model.reset_kv_cache();
         let audio_features = self.model.encoder.forward(&mel, true)?;
@@ -305,6 +295,17 @@ fn fetch(http: &reqwest::Client, dir: &Path, name: &str, status: &dyn Fn(&str)) 
 
     std::fs::write(&dest, &bytes)?;
     Ok(dest)
+}
+
+/// Log-mel spectrogram of one full window, shaped (1, n_mels, whisper::N_FRAMES) for the encoder.
+/// candle returns one row per mel band and adds 15 s of silence to every row, so each row is cut
+/// to length. Cutting the flat buffer instead shifts every band after the first, and Whisper
+/// then hears noise.
+fn window_mel(config: &Config, pcm: &[f32], filters: &[f32], device: &Device) -> Result<Tensor> {
+    let mel = whisper::audio::pcm_to_mel(config, pcm, filters);
+    let frames = mel.len() / config.num_mel_bins;
+    let mel = Tensor::from_vec(mel, (1, config.num_mel_bins, frames), device)?;
+    Ok(mel.narrow(2, 0, whisper::N_FRAMES)?)
 }
 
 /// librosa-compatible mel filterbank (htk=False, slaney norm), shaped
@@ -510,5 +511,39 @@ mod tests {
             decode_text(&tokenizer, &[36, 3280, 4013, 25, 20732]).unwrap(),
             "Emoji: \u{FFFD}"
         );
+    }
+
+    /// A window with a low tone in the first half and a high one in the second. Each must stay
+    /// in its own mel band and its own half: rows cut in the wrong place mix them up.
+    #[test]
+    fn each_tone_stays_in_its_mel_band() {
+        let whisper_base = Config {
+            num_mel_bins: 80,
+            max_source_positions: 1500,
+            d_model: 512,
+            encoder_attention_heads: 8,
+            encoder_layers: 6,
+            vocab_size: 51865,
+            max_target_positions: 448,
+            decoder_attention_heads: 8,
+            decoder_layers: 6,
+            suppress_tokens: Vec::new(),
+        };
+        let half = TARGET_RATE * WINDOW_SECS / 2;
+        let pcm: Vec<f32> = (0..2 * half)
+            .map(|i| {
+                let hz = if i < half { 480.0 } else { 4000.0 };
+                (std::f64::consts::TAU * hz * i as f64 / TARGET_RATE as f64).sin() as f32
+            })
+            .collect();
+
+        let mel = window_mel(&whisper_base, &pcm, &mel_filters(80), &Device::Cpu).unwrap();
+        assert_eq!(mel.dims(), [1, 80, whisper::N_FRAMES]);
+        let loudest = mel.argmax(1).unwrap().squeeze(0).unwrap();
+        let loudest: Vec<u32> = loudest.to_vec1().unwrap();
+        let (low, high) = loudest.split_at(whisper::N_FRAMES / 2);
+        // The last two frames of the first half already overlap the high tone.
+        assert!(low[..low.len() - 2].iter().all(|&band| band == 12));
+        assert!(high.iter().all(|&band| band == 62));
     }
 }

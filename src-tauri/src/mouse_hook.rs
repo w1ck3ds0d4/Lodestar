@@ -33,7 +33,7 @@ mod imp {
     use tauri::Manager;
     use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, DispatchMessageW, GetMessageW, GetWindowRect, IsWindowVisible,
+        CallNextHookEx, DispatchMessageW, GetMessageW, GetWindowRect, IsIconic, IsWindowVisible,
         SetWindowPos, SetWindowsHookExW, ShowWindow, TranslateMessage, HC_ACTION, MSG,
         MSLLHOOKSTRUCT, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, WH_MOUSE_LL,
         WM_MOUSEMOVE, WM_XBUTTONDOWN, WM_XBUTTONUP,
@@ -102,7 +102,8 @@ mod imp {
         unsafe {
             match action {
                 Action::PeekHide => {
-                    if IsWindowVisible(hwnd).as_bool() {
+                    // Not a minimized window: the release would bring it back up.
+                    if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
                         let _ = ShowWindow(hwnd, SW_HIDE);
                         PEEK_HID.store(true, Ordering::Relaxed);
                     }
@@ -114,10 +115,10 @@ mod imp {
                     }
                 }
                 Action::Toggle => {
-                    if IsWindowVisible(hwnd).as_bool() {
-                        let _ = ShowWindow(hwnd, SW_HIDE);
-                    } else {
-                        crate::window_fx::show_noactivate_keep_stealth(hwnd);
+                    // Not with raw calls: tao has to know that the window is hidden, or a tray
+                    // click cannot show it.
+                    if let Some(win) = APP.get().and_then(|a| a.get_webview_window("main")) {
+                        crate::window_fx::toggle_overlay(&win);
                     }
                 }
             }

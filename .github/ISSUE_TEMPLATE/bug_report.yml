@@ -12,7 +12,7 @@ body:
     attributes:
       label: Lodestar version
       description: Shown in the installer file name and on the release you installed.
-      placeholder: "0.4.0"
+      placeholder: "0.4.1"
     validations:
       required: true
   - type: input

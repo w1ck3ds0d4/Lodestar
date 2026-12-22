@@ -54,6 +54,9 @@ fn build_overlay(
         .skip_taskbar(true)
         .content_protected(protected)
         .resizable(resizable)
+        // Like the main window. Otherwise a double click on the bar fills the screen with the
+        // panel, or makes it vanish once Alt+Shift+C has hidden and shown it.
+        .maximizable(false)
         // Build hidden so the caller can place it on the chosen monitor before it shows
         // (otherwise it flashes at the builder position on the primary display first).
         .visible(false)
@@ -225,7 +228,7 @@ pub fn toggle_visibility(app: &AppHandle) -> bool {
                 // bring the panel back at its old stacking position, under a fullscreen app.
                 crate::window_fx::recall_overlay(&win);
             } else {
-                let _ = win.hide();
+                crate::window_fx::hide_overlay(&win);
             }
         }
     }

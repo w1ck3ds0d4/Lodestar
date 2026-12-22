@@ -19,6 +19,12 @@ this on the real app.
 - [ ] The top bar shows the **Assistant** and **Settings** tabs; switching between
       them does not drop a live session.
 
+## Profile
+
+- [ ] In a profile, **Import file** puts the text of a PDF into the resume field, and then the text of
+      a Word file (.docx). A library can work in the unit tests and still fail here, because the
+      packaged app freezes `Object.prototype`.
+
 ## Answering
 
 - [ ] Type a question into **Ask** and send it -> a streamed answer renders as
@@ -32,8 +38,8 @@ this on the real app.
 
 ## Live listen (if audio is set up)
 
-- [ ] A **Listen** session (Deepgram or local STT) transcribes; the dialog shows
-      You/Them attribution and per-line timestamps.
+- [ ] A **Listen** session writes down what is said, once with Deepgram and once on-device;
+      the dialog shows You/Them attribution and per-line timestamps.
 - [ ] The **delivery coach** in the dialog header shows talk time / pace / filler
       count while you speak, and clears when you stop.
 - [ ] When the other party asks something, an **auto-answer** streams in.
@@ -62,16 +68,20 @@ this on the real app.
 - [ ] **Always on top** (Overlay): with it on, raise another always-on-top window
       (e.g. Task Manager); Lodestar returns to the front within ~1s and does not
       steal your keyboard focus.
-- [ ] `Alt+Shift+H` hides / shows the window; the tray icon brings it back.
+- [ ] `Alt+Shift+H` hides / shows the window every time, not only the first; so does a double
+      click on MB5. After each hide, a click on the tray icon brings it back.
+- [ ] Minimize the window: one press of `Alt+Shift+H` brings it back. A press of MB4 does not.
+- [ ] With the opacity turned down, it comes back from each of those just as see-through.
+- [ ] In capture mode, `Alt+Shift+C` hides / shows the panels every time. A double click on a
+      panel's bar changes nothing.
 - [ ] "Hide from screen capture" removes the window from a Zoom/Meet/Teams share.
 - [ ] The window stays out of the taskbar and Alt+Tab (a hidden owner keeps it
       under Task Manager's Background processes).
 
 ## Custom title bar (borderless window)
 
-- [ ] Drag the window by the top bar; double-click the top bar maximizes/restores.
-- [ ] Minimize / maximize / close buttons work; the middle button shows a restore
-      icon while maximized. Resize from each edge and corner.
+- [ ] Drag the window by the top bar. A double click on it changes nothing.
+- [ ] The minimize and close buttons work. Resize from each edge and corner.
 
 ## Secrets at rest (DPAPI encryption)
 
