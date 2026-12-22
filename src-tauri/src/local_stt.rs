@@ -465,6 +465,21 @@ mod tests {
         }
     }
 
+    /// The samples use a few hundred ids. This covers the text of every id the model can
+    /// produce, so a library update cannot change one unnoticed. Recorded with tokenizers 0.23.2.
+    #[test]
+    fn every_token_id_keeps_its_text() {
+        let tokenizer = tokenizer();
+        let mut texts = String::new();
+        for id in 0..51_865 {
+            texts += &format!("{id} {}\n", decode_text(&tokenizer, &[id]).unwrap());
+        }
+        assert_eq!(
+            sha256_hex(texts.as_bytes()),
+            "c2003355a54be3c6c7aeaa2b9f7428a6bb36e1eee9325dd9153d7c0b2a672de9"
+        );
+    }
+
     #[test]
     fn special_tokens_keep_their_ids() {
         let special = SpecialTokens::lookup(&tokenizer()).unwrap();
