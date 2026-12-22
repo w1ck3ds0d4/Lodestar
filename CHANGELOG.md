@@ -3,7 +3,17 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## Unreleased - 0.4.0
+## Unreleased
+
+- `Alt+Shift+H`, the tray's Hide and `Alt+Shift+C` hide the window or panels every time. After the
+  shortcut had brought them back, the next press did nothing.
+- One press of `Alt+Shift+H` brings a minimized window back. It took two. Using MB4 no longer brings
+  it back by accident.
+- A tray click brings the window back after a double click on MB5 hid it.
+- The opacity setting survives hiding and showing. The window used to come back solid.
+- A double click on the bar of a capture panel no longer makes it vanish or fill the screen.
+
+## [0.4.0] - 2026-11-25
 
 - Phone companion hardened: pairing and the local connection are tightened for public use.
 - Key storage fails closed: if the system credential store is unavailable, keys are not written to disk.

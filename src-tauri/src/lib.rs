@@ -97,11 +97,7 @@ pub fn run() {
                     }
                     if shortcut.matches(alt_shift, Code::KeyH) {
                         if let Some(win) = app.get_webview_window("main") {
-                            if win.is_visible().unwrap_or(true) {
-                                let _ = win.hide();
-                            } else {
-                                window_fx::recall_overlay(&win);
-                            }
+                            window_fx::toggle_overlay(&win);
                         }
                         return;
                     }
@@ -293,9 +289,7 @@ pub fn run() {
 
                 let reveal = |app: &tauri::AppHandle| {
                     if let Some(w) = app.get_webview_window("main") {
-                        let _ = w.show();
-                        let _ = w.unminimize();
-                        let _ = w.set_focus();
+                        window_fx::reveal_overlay(&w);
                     }
                 };
                 let show_i =
@@ -312,7 +306,7 @@ pub fn run() {
                         "tray_show" => reveal(app),
                         "tray_hide" => {
                             if let Some(w) = app.get_webview_window("main") {
-                                let _ = w.hide();
+                                window_fx::hide_overlay(&w);
                             }
                         }
                         "tray_quit" => app.exit(0),
@@ -327,9 +321,7 @@ pub fn run() {
                         {
                             let app = tray.app_handle();
                             if let Some(w) = app.get_webview_window("main") {
-                                let _ = w.show();
-                                let _ = w.unminimize();
-                                let _ = w.set_focus();
+                                window_fx::reveal_overlay(&w);
                             }
                         }
                     });
