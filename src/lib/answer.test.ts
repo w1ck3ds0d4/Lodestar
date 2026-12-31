@@ -7,6 +7,10 @@ describe("strip", () => {
     expect(strip("True.")).toBe("TRUE");
     expect(strip("123 !!")).toBe("");
   });
+  it("keeps letters of every script", () => {
+    expect(strip("Да, конечно.")).toBe("ДАКОНЕЧНО");
+    expect(strip("はい。")).toBe("はい");
+  });
 });
 
 describe("looksNone (mid-stream hold)", () => {
@@ -19,6 +23,10 @@ describe("looksNone (mid-stream hold)", () => {
   it("releases once the stream diverges from NONE", () => {
     expect(looksNone("No, I'd")).toBe(false); // real answer starting with "No"
     expect(looksNone("I'd start with")).toBe(false);
+  });
+  it("releases an answer written in a non-Latin script", () => {
+    expect(looksNone("Я бы начал")).toBe(false);
+    expect(looksNone("まず")).toBe(false);
   });
 });
 
@@ -69,6 +77,17 @@ describe("isBackchannel (live filler turns)", () => {
     expect(isBackchannel("Why did you leave?")).toBe(false);
     expect(isBackchannel("What is your notice period?")).toBe(false);
     expect(isBackchannel("Tell me about a conflict.")).toBe(false);
+  });
+  it("does not swallow a question in another language or script", () => {
+    for (const t of [
+      "Почему вы ушли?",
+      "你为什么离职？",
+      "自己紹介してください。",
+      "لماذا تركت عملك؟",
+      "आपने नौकरी क्यों छोड़ी?",
+    ]) {
+      expect(isBackchannel(t)).toBe(false);
+    }
   });
   it("lets a long broken-English turn through for the model to judge", () => {
     expect(isBackchannel("no my communications because at this moment was not good")).toBe(false);
