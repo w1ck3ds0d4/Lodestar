@@ -8,8 +8,9 @@
 const NEXT_RE = /(?:^|\n)[ \t]*Next:[ \t]*([^\n]+?)[ \t]*$/i;
 
 // Letters-only, uppercased, so the "NONE" sentinel survives punctuation/whitespace and stays
-// distinguishable from a real answer even mid-stream.
-export const strip = (s: string): string => s.replace(/[^a-z]/gi, "").toUpperCase();
+// distinguishable from a real answer even mid-stream. Letters of every script count: a reply in
+// Russian or Japanese must not strip to nothing and read as a possible "NONE".
+export const strip = (s: string): string => s.replace(/[^\p{L}]/gu, "").toUpperCase();
 
 // True while the accumulating text could still be heading toward the bare "NONE" sentinel
 // (N / NO / NON / NONE), so the answer bubble is held until the stream diverges from it.
@@ -102,7 +103,8 @@ const BACKCHANNEL = new Set([
 export function isBackchannel(text: string): boolean {
   const cleaned = text
     .toLowerCase()
-    .replace(/[^a-z\s]/g, " ")
+    // \p{M} keeps the vowel signs that are part of a word in scripts such as Devanagari.
+    .replace(/[^\p{L}\p{M}\s]/gu, " ")
     .trim();
   if (cleaned.length === 0) return true;
   const words = cleaned.split(/\s+/);

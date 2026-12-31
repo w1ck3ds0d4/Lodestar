@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+- Auto-answer no longer ignores a question written in a non-Latin script such as Russian, Chinese
+  or Japanese. It was treated as filler like "okay" and never sent.
+
 ## [0.4.1] - 2026-12-22
 
 - On-device transcription writes what is said. In every release so far it wrote nonsense such as
